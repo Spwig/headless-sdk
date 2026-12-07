@@ -1,5 +1,32 @@
 # Changelog
 
+## 2.5.0 (unreleased)
+
+Tracks the first Spwig release after **1.9.0**. Publish it together with that
+release: `catalog.licenses.getInfo()` needs the new route.
+
+### Added
+
+- **Two-factor login.** For an account with 2FA, the store no longer logs in with
+  the password alone. `auth.login()` throws the new `SpwigMfaRequiredError`
+  (`mfaToken`, `methods`, `expiresIn`); finish with
+  **`auth.completeMfaLogin({ mfa_token, code })`**. Accounts without 2FA log in as
+  before. Storefronts that don't handle the error show it as a failed login, so
+  customers with 2FA can't log in there until they do. New type: `MfaLoginInput`.
+
+### Fixed
+
+- `catalog.licenses.getInfo(key)` now sends the key in a `POST` body to
+  `/api/catalog/licenses/info/`. The old route, which put the key in the URL, was
+  removed from the store.
+
+### Notes
+
+- Password reset emails link to the **Headless storefront URL** set in the store
+  admin (Site Settings > General). If it is empty they open the store's own reset
+  page.
+- Regenerated `src/generated/schema.ts`.
+
 ## 2.4.0 (2026-08-31)
 
 Catches the SDK up to Spwig **1.8.0** (Campaign Studio — the built-in

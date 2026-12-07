@@ -1,3 +1,4 @@
+import { SpwigMfaRequiredError } from '../errors.js';
 import type { HttpClient } from '../utils/fetch.js';
 import type { RequestOptions } from '../utils/types.js';
 
@@ -13,6 +14,13 @@ export interface RegisterInput {
 export interface LoginInput {
   username: string;
   password: string;
+}
+
+export interface MfaLoginInput {
+  /** `mfaToken` from the `SpwigMfaRequiredError` that `login()` threw. */
+  mfa_token: string;
+  /** Code from the authenticator app, or a recovery code. */
+  code: string;
 }
 
 export interface PasswordResetInput {
@@ -79,9 +87,25 @@ export class AuthModule {
   /**
    * Log in with username and password.
    * Returns the user profile and an auth token.
+   *
+   * Throws `SpwigMfaRequiredError` if the account has two-factor
+   * authentication; finish with `completeMfaLogin()`.
    */
   async login(data: LoginInput, opts?: RequestOptions): Promise<AuthResponse> {
-    return this.http.post('/api/accounts/login/', data, opts);
+    try {
+      return await this.http.post<AuthResponse>('/api/accounts/login/', data, opts);
+    } catch (err) {
+      if (SpwigMfaRequiredError.matches(err)) throw new SpwigMfaRequiredError(err.body);
+      throw err;
+    }
+  }
+
+  /**
+   * Finish logging in to an account with two-factor authentication.
+   * A wrong code can be retried with the same token until it expires.
+   */
+  async completeMfaLogin(data: MfaLoginInput, opts?: RequestOptions): Promise<AuthResponse> {
+    return this.http.post('/api/accounts/login/2fa/', data, opts);
   }
 
   /** Log out and invalidate the current auth token. */

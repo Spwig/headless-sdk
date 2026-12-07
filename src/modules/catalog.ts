@@ -411,7 +411,7 @@ export class CatalogModule {
 
     /** Get information about a license key. */
     getInfo: (key: string, opts?: RequestOptions): Promise<LicenseInfo> =>
-      this.http.get(`/api/catalog/licenses/${key}/info/`, undefined, opts),
+      this.http.post('/api/catalog/licenses/info/', { key }, opts),
   };
 
   /** Get product recommendations. */

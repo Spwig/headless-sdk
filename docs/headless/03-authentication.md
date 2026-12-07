@@ -43,6 +43,36 @@ spwig.setToken(token);
 
 **API:** `POST /api/accounts/login/`
 
+### Accounts with two-factor authentication
+
+If the account has 2FA turned on, the password alone does not log in. `login()`
+throws `SpwigMfaRequiredError`; ask for a code and finish with
+`completeMfaLogin()`:
+
+```typescript
+import { SpwigMfaRequiredError } from '@spwig/sdk';
+
+try {
+  const { token } = await spwig.auth.login({ username, password });
+  spwig.setToken(token);
+} catch (err) {
+  if (!(err instanceof SpwigMfaRequiredError)) throw err;
+
+  // err.methods: ['totp', 'recovery_codes'] - which kinds of code to offer
+  const code = await askForCode(err.methods);
+  const { token } = await spwig.auth.completeMfaLogin({ mfa_token: err.mfaToken, code });
+  spwig.setToken(token);
+}
+```
+
+The token lasts `err.expiresIn` seconds (5 minutes) and finishes one login. A
+wrong code (`400`, `code: "invalid_code"`) can be retried with the same token.
+After an expired or used token (`400`, `code: "mfa_token_invalid"`), start again
+with `login()`. Code attempts are limited per account (`429`).
+
+**API:** `POST /api/accounts/login/` returns `403` with `code: "mfa_required"`,
+then `POST /api/accounts/login/2fa/`
+
 ## Logout
 
 ```typescript
@@ -55,7 +85,10 @@ Invalidates the token server-side and clears it from the SDK.
 ## Password Reset
 
 ```typescript
-// Step 1: Request reset email (always succeeds to prevent email enumeration)
+// Step 1: Request reset email (always succeeds to prevent email enumeration).
+// The link opens {Headless storefront URL}/reset-password/{uidb64}/{token}/, so set
+// that URL in the store admin (Site Settings > General). If it is empty, the link
+// opens the store's own reset page instead of yours.
 await spwig.auth.requestPasswordReset({ email: 'john@example.com' });
 
 // Step 2: User clicks link, your page extracts uidb64 + token from URL

@@ -35,6 +35,40 @@ export class SpwigAuthError extends SpwigApiError {
   }
 }
 
+/**
+ * Thrown by `auth.login()` when the password was right but the account has
+ * two-factor authentication. Ask for a code, then pass it with `mfaToken` to
+ * `auth.completeMfaLogin()`.
+ */
+export class SpwigMfaRequiredError extends SpwigApiError {
+  /** Short-lived token that identifies this sign-in. */
+  readonly mfaToken: string;
+  /** Kinds of code the account can enter: `'totp'`, `'recovery_codes'`. */
+  readonly methods: string[];
+  /** Seconds until `mfaToken` expires. */
+  readonly expiresIn: number;
+
+  constructor(body: unknown) {
+    super(403, body);
+    this.name = 'SpwigMfaRequiredError';
+    const b = (typeof body === 'object' && body !== null ? body : {}) as Record<string, unknown>;
+    this.mfaToken = String(b.mfa_token ?? '');
+    this.methods = Array.isArray(b.methods) ? b.methods.map(String) : [];
+    this.expiresIn = Number(b.expires_in ?? 0);
+  }
+
+  /** Whether an API error is the login endpoint asking for a 2FA code. */
+  static matches(err: unknown): err is SpwigApiError {
+    return (
+      err instanceof SpwigApiError &&
+      err.status === 403 &&
+      typeof err.body === 'object' &&
+      err.body !== null &&
+      (err.body as Record<string, unknown>).code === 'mfa_required'
+    );
+  }
+}
+
 /** Thrown for 400 Bad Request with validation errors. */
 export class SpwigValidationError extends SpwigApiError {
   /** Field-level validation errors from the API. */

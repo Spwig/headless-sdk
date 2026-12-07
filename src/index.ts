@@ -7,6 +7,7 @@ export {
   SpwigError,
   SpwigApiError,
   SpwigAuthError,
+  SpwigMfaRequiredError,
   SpwigValidationError,
   SpwigTimeoutError,
   SpwigNetworkError,
@@ -24,6 +25,7 @@ export type {
 export type {
   RegisterInput,
   LoginInput,
+  MfaLoginInput,
   PasswordResetInput,
   PasswordResetConfirmInput,
   AuthUser,

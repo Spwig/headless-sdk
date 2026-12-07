@@ -32,6 +32,7 @@
 import {
   SpwigApiError,         // Any non-2xx response
   SpwigAuthError,        // 401 Unauthorized
+  SpwigMfaRequiredError, // 403 from auth.login(): the account has 2FA, ask for a code
   SpwigValidationError,  // 400 Bad Request with field errors
   SpwigTimeoutError,     // Request timed out
   SpwigNetworkError,     // No response (offline, DNS failure)

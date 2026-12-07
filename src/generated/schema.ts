@@ -222,8 +222,32 @@ export interface paths {
         /**
          * User login
          * @description Authenticate user with email and password. Returns user profile and authentication token for API access.
+         *
+         *     **Two-factor authentication:** if the account has 2FA turned on, the password alone does not sign in. The response is 403 with `code: "mfa_required"`, an `mfa_token` valid for `expires_in` seconds, and the code types the account can use (`methods`: `totp`, `recovery_codes`). Send the token and a code to `POST /api/accounts/login/2fa/` to finish signing in.
          */
         post: operations["api_accounts_login_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/accounts/login/2fa/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Finish login with a 2FA code
+         * @description Second step of signing in to an account with two-factor authentication. Send the `mfa_token` from `POST /api/accounts/login/` and a code from the authenticator app (or a recovery code). Returns the same user data and auth token as a normal login.
+         *
+         *     The token expires after 5 minutes, stops working if the password changes, and finishes at most one sign-in. A wrong code can be retried with the same token. Code attempts are limited per account (5 per 5 minutes); past the limit the response is 429.
+         */
+        post: operations["api_accounts_login_2fa_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -262,6 +286,8 @@ export interface paths {
         /**
          * Request password reset
          * @description Request a password reset email. Sends reset link to email if account exists. Always returns success to prevent email enumeration. Rate limited to 20 requests per hour.
+         *
+         *     The link opens `/reset-password/{uidb64}/{token}/` on the headless storefront set in Site Settings, which finishes with `POST /api/accounts/password-reset-confirm/{uidb64}/{token}/`. If none is set, it opens the store's own reset page.
          */
         post: operations["api_accounts_password_reset_create"];
         delete?: never;
@@ -3986,7 +4012,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get UCP checkout session */
+        /**
+         * Get UCP checkout session
+         * @description Fetch an existing agentic checkout session by id, returned in UCP shape with computed totals and current status. Requires a verified agent signature unless the merchant allows unverified checkout.
+         */
         get: operations["agentic_ucp_checkout_get"];
         put?: never;
         post?: never;
@@ -5240,30 +5269,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/catalog/licenses/{key}/info/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get license information
-         * @description Retrieve detailed information about a license key.
-         *
-         *         Returns license status, activation details, expiration info, and activation history.
-         *
-         *         **Public endpoint** - no authentication required.
-         */
-        get: operations["api_catalog_licenses_info_retrieve"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/catalog/licenses/activate/": {
         parameters: {
             query?: never;
@@ -5343,6 +5348,30 @@ export interface paths {
          *         **Public endpoint** - no authentication required.
          */
         post: operations["api_catalog_licenses_deactivate_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/catalog/licenses/info/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Get license information
+         * @description Retrieve detailed information about a license key.
+         *
+         *         Returns license status, activation details, expiration info, and activation history.
+         *
+         *         **Public endpoint** - no authentication required.
+         */
+        post: operations["api_catalog_licenses_info_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6563,12 +6592,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * @description Persist the customer's contact details, and — when a password is
-         *     supplied (opt-in account creation) — create a real account and sign
-         *     them into this session. The password is used immediately and never
-         *     stored on the session or returned. Guests without a password are still
-         *     materialised as a guest user at order time; here we just record their
-         *     email/name so order creation and the confirmation flow have them.
+         * Set contact details
+         * @description Persists the customer's email (and optional name) on the checkout session so order creation and the confirmation flow have them. When a password is supplied the customer opts into account creation: a real account is created and signed into this session. The password is used immediately and never stored on the session or returned.
          */
         post: operations["api_checkout_contact_create"];
         delete?: never;
@@ -12676,13 +12701,9 @@ export interface paths {
         get: operations["api_return_requests_list"];
         put?: never;
         /**
-         * @description ViewSet for return request operations
-         *
-         *     Endpoints:
-         *     - GET /return-requests/ - List user's return requests
-         *     - GET /return-requests/{id}/ - Get return request details
-         *     - POST /return-requests/create-for-order/{order_number}/ - Create return request for an order
-         *     - GET /return-requests/{id}/return-label/ - Get return shipping label
+         * @description Disabled: order/user are read-only, so the generic create cannot
+         *     populate the required foreign keys. Create return requests through
+         *     the create-for-order action instead.
          */
         post: operations["api_return_requests_create"];
         delete?: never;
@@ -14422,18 +14443,14 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * @description Read or set the RuleGroups attached to a target object.
-         *
-         *     GET  ?target_type=&target_id=            -> {rule_group_ids: [...]}
-         *     POST {target_type, target_id, rule_group_ids} -> sets the M2M (full replace).
+         * Read or set attached rule groups
+         * @description Reads (GET) or fully replaces (POST) the visibility RuleGroups attached to a target object (a page element, menu item, or widget placement). Enforces the per-target change permission — being staff is not enough. Session-authenticated admin UI endpoint.
          */
         get: operations["api_visibility_attach_retrieve"];
         put?: never;
         /**
-         * @description Read or set the RuleGroups attached to a target object.
-         *
-         *     GET  ?target_type=&target_id=            -> {rule_group_ids: [...]}
-         *     POST {target_type, target_id, rule_group_ids} -> sets the M2M (full replace).
+         * Read or set attached rule groups
+         * @description Reads (GET) or fully replaces (POST) the visibility RuleGroups attached to a target object (a page element, menu item, or widget placement). Enforces the per-target change permission — being staff is not enough. Session-authenticated admin UI endpoint.
          */
         post: operations["api_visibility_attach_create"];
         delete?: never;
@@ -14452,9 +14469,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * @description POST: create a single-rule RuleGroup in one call, for the editor's
-         *     'quick create' shortcut. Materialises a real VisibilityRule + RuleGroup so the
-         *     engine evaluates it like any admin-authored group (never a throwaway JSON).
+         * Quick-create a rule group
+         * @description Creates a single-rule RuleGroup in one call for the visibility editor's 'quick create' shortcut. Materialises a real VisibilityRule + RuleGroup so the engine evaluates it like any admin-authored group. Session-authenticated admin UI endpoint.
          */
         post: operations["api_visibility_quick_rule_create"];
         delete?: never;
@@ -14470,7 +14486,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description GET: list active, top-level RuleGroups for the editor's picker. */
+        /**
+         * List visibility rule groups
+         * @description Lists active, top-level RuleGroups for the shared visibility editor's rule-group picker. Session-authenticated admin UI endpoint used by the page, menu, and header/footer builders.
+         */
         get: operations["api_visibility_rule_groups_retrieve"];
         put?: never;
         post?: never;
@@ -17346,7 +17365,7 @@ export interface components {
             /** Format: date */
             estimated_delivery_date?: string | null;
             shipping_notes?: string;
-            readonly items: string;
+            readonly items: components["schemas"]["CartItem"][];
             readonly applied_vouchers: components["schemas"]["CartAppliedVoucher"][];
             readonly total_items: string;
             readonly total_amount: string;
@@ -17386,28 +17405,55 @@ export interface components {
             /** @description Error message */
             message: string;
         };
-        /** @description Serializer for cart item in mini-cart response. */
+        /** @description Serializer for cart items with product details */
         CartItem: {
-            /** @description Cart item ID */
-            id: number;
-            /** @description Product ID */
+            readonly id: number;
+            readonly product: components["schemas"]["ProductList"];
+            readonly variant: components["schemas"]["ProductVariant"];
+            quantity?: number;
+            /** Format: decimal */
+            readonly unit_price: string;
+            /** @description Total customization price (per unit) */
+            readonly customization_price: string;
+            readonly total_price: string;
+            readonly savings: string;
+            readonly is_on_sale: string;
+            readonly regular_total: string;
+            /** @description Product customizations with calculated prices: {customization_option_id: {'value': '...', 'calculated_price': '10.00'}} */
+            customizations?: unknown;
+            /** @description Customer notes for this item */
+            notes?: string;
+            readonly requires_shipping: boolean;
+            /** Format: decimal */
+            readonly item_weight: string;
+            /** @description 'instant' for digital items, 'shipping' for physical items */
+            readonly delivery_type: string;
+            /** @description True if this item is a component of a bundle */
+            readonly is_bundle_component: string;
+            /** @description ID of parent bundle CartItem if this is a component */
+            readonly parent_bundle_id: string;
+            /** @description Child items if this is a bundle parent */
+            readonly bundle_components: string;
+            /** @description Whether this item will be purchased as a subscription */
+            is_subscription?: boolean;
+            readonly subscription_plan_details: components["schemas"]["SubscriptionPlan"];
+            readonly pricing_tier_details: components["schemas"]["PlanPricingTier"];
+            /** @description Human-readable billing cadence, e.g. 'Monthly' or 'Every 3 months' */
+            readonly subscription_billing_display: string;
+            /** @description Recurring per-cycle unit price as a decimal string (subscription lines only) */
+            readonly subscription_unit_price: string;
             product_id: number;
-            /** @description Product name */
-            name: string;
-            /** @description Variant name (e.g., 'Large / Blue') */
-            variant_name: string | null;
-            /** @description Item quantity */
-            quantity: number;
-            /** @description Unit price as string */
-            price: string;
-            /** @description Formatted price (e.g., '$29.99') */
-            price_formatted: string;
-            /** @description Product/variant image URL */
-            image_url: string | null;
-            /** @description Product detail page URL */
-            url: string;
-            /** @description Whether this item was just added (for highlighting) */
-            just_added: boolean;
+            variant_id?: number | null;
+            readonly product_name: string;
+            readonly product_slug: string;
+            readonly product_image: string;
+            readonly variant_name: string;
+            readonly sku: string;
+            readonly currency: string;
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            readonly updated_at: string;
         };
         /**
          * @description * `default` - Default Layout
@@ -19594,6 +19640,11 @@ export interface components {
             message: string;
             license_info?: components["schemas"]["LicenseKey"] | null;
         };
+        /** @description Serializer for license information requests */
+        LicenseInfoRequestRequest: {
+            /** @description License key to get information for */
+            key: string;
+        };
         /** @description Serializer for license key information */
         LicenseKey: {
             readonly id: number;
@@ -20386,6 +20437,13 @@ export interface components {
          * @enum {string}
          */
         LoyaltyTransactionTransactionTypeEnum: "earn" | "redeem" | "expire" | "revoke" | "adjustment" | "bonus";
+        /** @description Second step of the headless sign-in for an account with 2FA. */
+        MFALoginRequest: {
+            /** @description The mfa_token returned by the login endpoint. */
+            mfa_token: string;
+            /** @description Code from the authenticator app, or a recovery code. */
+            code: string;
+        };
         /** @description Full serializer for create/update/detail */
         ManualExchangeRate: {
             readonly id: number;
@@ -24337,10 +24395,10 @@ export interface components {
             features?: unknown;
             specifications?: unknown;
             /** Format: decimal */
-            readonly price_amount: string;
+            readonly price_amount: string | null;
             readonly price_currency: string;
             /** Format: decimal */
-            readonly effective_price_amount: string;
+            readonly effective_price_amount: string | null;
             /** Format: decimal */
             readonly compare_at_price_amount: string | null;
             readonly is_on_sale: string;
@@ -24571,10 +24629,10 @@ export interface components {
             /** @description Get product images with thumbnails for cart/mini-cart */
             readonly images: unknown[];
             /** Format: decimal */
-            readonly price_amount: string;
+            readonly price_amount: string | null;
             readonly price_currency: string;
             /** Format: decimal */
-            readonly effective_price_amount: string;
+            readonly effective_price_amount: string | null;
             /** Format: decimal */
             readonly compare_at_price_amount: string | null;
             readonly is_on_sale: string;
@@ -24694,7 +24752,12 @@ export interface components {
             /** Format: decimal */
             readonly price_amount: string | null;
             readonly price_currency: string | null;
-            /** @description Get the effective price considering pricing strategy */
+            /**
+             * @description Get the member-aware effective price considering pricing strategy.
+             *
+             *     Members see the variant's member price (== what the cart charges);
+             *     non-members see the public sale-aware effective price.
+             */
             readonly effective_price: {
                 [key: string]: unknown;
             };
@@ -29236,6 +29299,61 @@ export interface operations {
             };
             /** @description Invalid credentials or account inactive */
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Password accepted; the account has 2FA, so a code is required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        success?: boolean;
+                        /** @enum {string} */
+                        code?: "mfa_required";
+                        message?: string;
+                        mfa_token?: string;
+                        methods?: string[];
+                        expires_in?: number;
+                    };
+                };
+            };
+        };
+    };
+    api_accounts_login_2fa_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MFALoginRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["MFALoginRequest"];
+                "multipart/form-data": components["schemas"]["MFALoginRequest"];
+            };
+        };
+        responses: {
+            /** @description Login successful, returns user data and auth token */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing fields (`errors`), wrong code (`code: "invalid_code"`), or an invalid, expired or already used token (`code: "mfa_token_invalid"`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Too many code attempts for this account */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -38096,34 +38214,6 @@ export interface operations {
             };
         };
     };
-    api_catalog_licenses_info_retrieve: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                key: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["LicenseKey"];
-                };
-            };
-            /** @description License not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
     api_catalog_licenses_activate_create: {
         parameters: {
             query?: never;
@@ -38233,6 +38323,45 @@ export interface operations {
                 content?: never;
             };
             /** @description License or activation not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    api_catalog_licenses_info_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LicenseInfoRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["LicenseInfoRequestRequest"];
+                "multipart/form-data": components["schemas"]["LicenseInfoRequestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LicenseKey"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description License not found */
             404: {
                 headers: {
                     [name: string]: unknown;

@@ -86,6 +86,8 @@ spwig.setToken(token);
 // Login
 const { user, token } = await spwig.auth.login({ username, password });
 spwig.setToken(token);
+// If login() throws SpwigMfaRequiredError, the account has 2FA. Finish with:
+//   const { token } = await spwig.auth.completeMfaLogin({ mfa_token: err.mfaToken, code });
 
 // Logout
 await spwig.auth.logout();
