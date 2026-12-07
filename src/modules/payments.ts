@@ -1,15 +1,40 @@
 import type { HttpClient } from '../utils/fetch.js';
 import type { RequestOptions } from '../utils/types.js';
 
+/** Something the customer still has to do, such as 3D Secure. */
+export interface PaymentAction {
+  type: string;
+  url: string | null;
+  data: Record<string, unknown>;
+}
+
 export interface PaymentIntent {
-  id: string;
+  /** The store's ID of this payment. Pass it to `getIntent()`, not the provider's ID. */
+  intent_id: string;
+  /**
+   * `created`, `requires_payment_method`, `requires_confirmation`, `requires_action`,
+   * `processing`, `succeeded`, `failed` or `canceled`.
+   */
   status: string;
-  amount: string;
-  currency: string;
-  provider: string;
-  client_secret: string | null;
-  metadata: Record<string, unknown>;
-  created_at: string;
+  /** The order this pays for. It exists, unpaid, from the moment the intent is created. */
+  order_id: string;
+  order_number: string;
+  requires_action: boolean;
+  action: PaymentAction | null;
+  /** Why the payment failed or was declined. */
+  error: { code: string; message: string } | null;
+
+  // The rest is only returned while the payment is open.
+
+  checkout_type?: 'hosted' | 'embedded';
+  /** Page to send the customer to (hosted checkout). */
+  checkout_url?: string | null;
+  /** Secret for the provider's browser SDK (embedded checkout). */
+  client_secret?: string | null;
+  publishable_key?: string;
+  handler_config?: Record<string, unknown> | null;
+  provider_key?: string | null;
+  expires_at?: string;
   [key: string]: unknown;
 }
 
@@ -54,7 +79,10 @@ export interface CreatePaymentIntentInput {
   provider_id?: string;
   /** Optional saved-card / saved-method UUID for returning customers. */
   saved_method_id?: string;
-  /** Optional metadata to attach to the intent. */
+  /**
+   * Optional metadata. The store uses `email`, `contact_name` and `language`; anything
+   * else is kept on the order under `custom` and not sent to the payment provider.
+   */
   metadata?: Record<string, unknown>;
 }
 
@@ -62,17 +90,26 @@ export interface CreatePaymentIntentInput {
 export class PaymentsModule {
   constructor(private http: HttpClient) {}
 
-  /** Create a new payment intent. */
+  /**
+   * Create the order (unpaid) and a payment intent for it, from the current checkout.
+   * Don't call `checkout.complete()` as well.
+   */
   async createIntent(data: CreatePaymentIntentInput, opts?: RequestOptions): Promise<PaymentIntent> {
     return this.http.post('/api/payments/intents/', data, opts);
   }
 
-  /** Get a payment intent by ID. */
+  /**
+   * Get a payment intent by its `intent_id`. This also makes the store check the payment
+   * with the provider, so call it after the customer has paid in the browser.
+   */
   async getIntent(id: string, opts?: RequestOptions): Promise<PaymentIntent> {
     return this.http.get(`/api/payments/intents/${id}/`, undefined, opts);
   }
 
-  /** Confirm a payment intent. */
+  /**
+   * Confirm a payment intent on the server. Not needed after the provider's browser SDK
+   * has confirmed it; use `getIntent()` then.
+   */
   async confirmIntent(id: string, data?: Record<string, unknown>, opts?: RequestOptions): Promise<PaymentIntent> {
     return this.http.post(`/api/payments/intents/${id}/confirm/`, data, opts);
   }

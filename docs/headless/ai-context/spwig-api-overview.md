@@ -80,12 +80,12 @@ GET /api/return-requests/     — → paginated returns
 POST /api/return-requests/    — { order, reason, items: [{ order_item, quantity }] }
 ```
 
-## Payments (auth required)
+## Payments (intents: guests too; methods: auth required)
 ```
-POST /api/payments/intents/              — { amount, currency, provider } → PaymentIntent
-GET  /api/payments/intents/{uuid}/       — → PaymentIntent
+POST /api/payments/intents/              — { return_url, cancel_url, metadata? } → PaymentIntent; also creates the order (unpaid)
+GET  /api/payments/intents/{uuid}/       — → PaymentIntent; checks the payment with the provider
 POST /api/payments/intents/{uuid}/confirm/ — → PaymentIntent
-POST /api/payments/intents/{uuid}/cancel/  — → PaymentIntent
+POST /api/payments/intents/{uuid}/cancel/  — → { success, message }
 GET  /api/payments/methods/              — → [SavedPaymentMethod]
 POST /api/payments/methods/              — create
 DELETE /api/payments/methods/{uuid}/     — delete

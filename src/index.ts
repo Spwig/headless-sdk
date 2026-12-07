@@ -146,6 +146,7 @@ export type { WishlistItem } from './modules/wishlist.js';
 
 // Module types — Payments
 export type {
+  PaymentAction,
   PaymentIntent,
   SavedPaymentMethod,
   CreatePaymentIntentInput,

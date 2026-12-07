@@ -1094,21 +1094,21 @@ function PaymentStep({ session }: { session: CheckoutSession }) {
 
   async function initStripePayment() {
     // Create a PaymentIntent via the Spwig SDK
+    // This also places the order, unpaid. Don't call checkout.complete() as well.
     const intent = await spwig.payments.createIntent({
-      amount: session.total,
-      currency: session.currency,
-      provider: 'stripe',
+      return_url: `${window.location.origin}/checkout/payment-return`,
+      cancel_url: window.location.href,
     });
+    sessionStorage.setItem('spwig_intent_id', intent.intent_id);
 
     if (intent.client_secret) {
       setClientSecret(intent.client_secret);
     }
   }
 
-  async function handlePaymentSuccess() {
-    // Payment confirmed by Stripe — now complete the order in Spwig
-    const order = await spwig.checkout.complete({ provider: 'stripe' });
-    window.location.href = `/order-confirmation/${order.order_number}`;
+  function handlePaymentSuccess() {
+    // Paid at Stripe. The return page has the store check the payment.
+    window.location.href = '/checkout/payment-return';
   }
 
   if (!clientSecret) {
@@ -1142,31 +1142,31 @@ your site. Handle the return:
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useSearchParams } from 'next/navigation';
 import { getSpwigClient } from '@/lib/spwig-client';
 
 export default function PaymentReturnPage() {
-  const searchParams = useSearchParams();
   const [status, setStatus] = useState<'loading' | 'success' | 'failed'>('loading');
 
   useEffect(() => {
-    const paymentIntentId = searchParams.get('payment_intent');
-    if (!paymentIntentId) {
+    // The store's ID, not the `payment_intent` ID that Stripe adds to the URL
+    const intentId = sessionStorage.getItem('spwig_intent_id');
+    if (!intentId) {
       setStatus('failed');
       return;
     }
 
     const spwig = getSpwigClient();
-    spwig.payments.getIntent(paymentIntentId).then((intent) => {
-      if (intent.status === 'succeeded') {
-        spwig.checkout.complete({ provider: 'stripe' }).then((order) => {
-          window.location.href = `/order-confirmation/${order.order_number}`;
-        });
-      } else {
-        setStatus('failed');
-      }
-    });
-  }, [searchParams]);
+    spwig.payments
+      .getIntent(intentId)
+      .then((intent) => {
+        if (['succeeded', 'processing'].includes(intent.status)) {
+          window.location.href = `/order-confirmation/${intent.order_number}`;
+        } else {
+          setStatus('failed');
+        }
+      })
+      .catch(() => setStatus('failed'));
+  }, []);
 
   if (status === 'loading') return <p>Confirming your payment...</p>;
   if (status === 'failed') return <p>Payment failed. <a href="/checkout">Try again</a></p>;

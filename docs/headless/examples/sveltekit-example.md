@@ -863,6 +863,7 @@ For stores using Stripe as a payment provider, integrate Stripe Elements into th
 
   let stripe: any = null;
   let elements: any = null;
+  let intentId = '';
   let paymentElement: any = null;
   let processing = $state(false);
   let mounted = $state(false);
@@ -880,11 +881,13 @@ For stores using Stripe as a payment provider, integrate Stripe Elements into th
 
     // Create a payment intent via Spwig SDK
     const spwig = getSpwigClient();
+    // This also places the order, unpaid. Don't call checkout.complete() as well.
     const intent = await spwig.payments.createIntent({
-      amount: session.total,
-      currency: session.currency,
-      provider: 'stripe',
+      return_url: `${window.location.origin}/checkout/confirm`,
+      cancel_url: window.location.href,
     });
+    intentId = intent.intent_id;
+    sessionStorage.setItem('spwig_intent_id', intentId);
 
     if (!intent.client_secret) {
       onError('Failed to create payment intent');
@@ -913,7 +916,7 @@ For stores using Stripe as a payment provider, integrate Stripe Elements into th
 
     processing = true;
 
-    const { error, paymentIntent } = await stripe.confirmPayment({
+    const { error } = await stripe.confirmPayment({
       elements,
       confirmParams: {
         return_url: `${window.location.origin}/checkout/confirm`,
@@ -928,17 +931,16 @@ For stores using Stripe as a payment provider, integrate Stripe Elements into th
       return;
     }
 
-    if (paymentIntent?.status === 'succeeded') {
-      // Complete the order via Spwig
-      try {
-        const spwig = getSpwigClient();
-        const order = await spwig.checkout.complete({
-          payment_intent_id: paymentIntent.id,
-        });
-        onSuccess(order.order_number);
-      } catch {
-        onError('Payment succeeded but order creation failed. Contact support.');
+    // Have the store check the payment with Stripe and mark the order paid
+    try {
+      const intent = await getSpwigClient().payments.getIntent(intentId);
+      if (['succeeded', 'processing'].includes(intent.status)) {
+        onSuccess(intent.order_number);
+      } else {
+        onError(intent.error?.message ?? 'Payment not completed');
       }
+    } catch {
+      onError('We could not check your payment. Please check your order before paying again.');
     }
 
     processing = false;

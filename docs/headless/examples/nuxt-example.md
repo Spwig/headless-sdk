@@ -484,11 +484,20 @@ async function selectPayment(slug: string) {
   session.value = await spwig.checkout.selectPaymentMethod(slug);
   if (slug === 'stripe' && session.value)
     paymentIntent.value = await spwig.payments.createIntent({
-      amount: session.value.total, currency: session.value.currency, provider: 'stripe' });
+      return_url: `${window.location.origin}/checkout/return`,
+      cancel_url: window.location.href });
   step.value = 'review';
 }
-async function completeOrder(extra?: Record<string, unknown>) {
-  const order = await spwig.checkout.complete(extra);
+// createIntent() has already placed the order. The store only has to see that it is paid.
+async function finishPayment() {
+  const intent = await spwig.payments.getIntent(paymentIntent.value!.intent_id);
+  if (['succeeded', 'processing'].includes(intent.status))
+    navigateTo(`/order-confirmation/${intent.order_number}`);
+  else error.value = intent.error?.message ?? 'Payment not completed';
+}
+// For orders that need no online payment
+async function completeOrder() {
+  const order = await spwig.checkout.complete();
   navigateTo(`/order-confirmation/${order.order_number}`);
 }
 </script>
@@ -520,7 +529,7 @@ async function completeOrder(extra?: Record<string, unknown>) {
       <p>Tax: {{ session.currency }} {{ session.tax }}</p>
       <p><strong>Total: {{ session.currency }} {{ session.total }}</strong></p>
       <StripePayment v-if="paymentIntent?.client_secret" :client-secret="paymentIntent.client_secret"
-        @success="completeOrder({ payment_intent_id: paymentIntent?.id })"
+        @success="finishPayment"
         @error="(msg: string) => (error = msg)" />
       <button v-else @click="completeOrder()">Place order</button>
       <p v-if="error" class="text-red-500">{{ error }}</p>

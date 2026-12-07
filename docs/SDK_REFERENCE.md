@@ -355,7 +355,18 @@ await spwig.wishlist.remove(itemId);
 ### Payments (`spwig.payments`)
 
 ```typescript
-const intent = await spwig.payments.createIntent({ order_id: orderId, provider: 'stripe' });
+// Creates the order (unpaid) and its payment from the current checkout.
+// Don't call checkout.complete() as well.
+const intent = await spwig.payments.createIntent({
+  return_url: 'https://shop.example.com/checkout/return',
+  cancel_url: 'https://shop.example.com/checkout',
+  metadata: { email },
+});
+// Let the customer pay: intent.client_secret (embedded) or intent.checkout_url (hosted).
+
+// Then ask the store. It checks the payment with the provider.
+const { status, order_number } = await spwig.payments.getIntent(intent.intent_id);
+
 const saved = await spwig.payments.listMethods();
 ```
 

@@ -19,6 +19,14 @@ release: `catalog.licenses.getInfo()` needs the new route.
 - `catalog.licenses.getInfo(key)` now sends the key in a `POST` body to
   `/api/catalog/licenses/info/`. The old route, which put the key in the URL, was
   removed from the store.
+- **`PaymentIntent` matches what the store returns.** The ID is `intent_id`; `id`,
+  `amount`, `currency`, `provider`, `metadata` and `created_at` were typed but never
+  sent. `order_id`, `order_number`, `requires_action`, `action`, `error` and the checkout
+  fields are typed now. If your code reads `intent.id`, it was `undefined`: change it to
+  `intent.intent_id`. New type: `PaymentAction`.
+- The payment examples created the payment with fields the store does not accept and
+  placed the order twice. After a payment in the browser, call `payments.getIntent()`
+  with the `intent_id`; don't call `checkout.complete()`.
 
 ### Notes
 
