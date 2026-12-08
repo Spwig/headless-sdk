@@ -161,7 +161,13 @@ export interface Collection {
 export interface Review {
   id: number;
   product: number;
-  user: string;
+  /** ID of the customer. To show who wrote the review, use `user_name`. */
+  user: number;
+  /**
+   * The user name the customer chose, or a short form of their name such as
+   * "Jane D.", or "Customer". Never an email address (Spwig 1.9.1 and later).
+   */
+  user_name: string;
   rating: number;
   title: string;
   comment: string;
@@ -429,7 +435,7 @@ export class CatalogModule {
     return this.http.get('/api/catalog/stats/', undefined, opts);
   }
 
-  /** List pickup locations (warehouses). */
+  /** List the places where customers can pick up orders. */
   async getPickupLocations(opts?: RequestOptions): Promise<unknown[]> {
     return this.http.get('/api/catalog/pickup-locations/', undefined, opts);
   }

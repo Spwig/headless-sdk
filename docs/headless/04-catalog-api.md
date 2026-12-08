@@ -361,6 +361,7 @@ const summer = await spwig.catalog.collections.get('summer-sale');
 
 // List reviews for a product
 const reviews = await spwig.catalog.reviews.list({ product: 42 });
+reviews.results[0]?.user_name; // "Jane D." -- `user` is only the customer's ID
 
 // Submit a review (requires auth)
 await spwig.catalog.reviews.create({

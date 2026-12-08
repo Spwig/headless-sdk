@@ -24402,8 +24402,6 @@ export interface components {
             /** Format: decimal */
             readonly compare_at_price_amount: string | null;
             readonly is_on_sale: string;
-            /** Format: decimal */
-            readonly cost_amount: string | null;
             readonly discount_percentage: string;
             track_inventory?: boolean;
             low_stock_threshold?: number;

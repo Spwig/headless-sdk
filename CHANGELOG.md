@@ -2,8 +2,7 @@
 
 ## 2.5.0 (unreleased)
 
-Tracks the first Spwig release after **1.9.0**. Publish it together with that
-release: `catalog.licenses.getInfo()` needs the new route.
+Tracks Spwig **1.9.1**. `catalog.licenses.getInfo()` needs a store on 1.9.1 or later.
 
 ### Added
 
@@ -24,6 +23,8 @@ release: `catalog.licenses.getInfo()` needs the new route.
   sent. `order_id`, `order_number`, `requires_action`, `action`, `error` and the checkout
   fields are typed now. If your code reads `intent.id`, it was `undefined`: change it to
   `intent.intent_id`. New type: `PaymentAction`.
+- **`Review` matches what the store returns.** `user` is the customer's ID, a number; it was
+  typed as a string. `user_name`, the name to show, is typed now.
 - The payment examples created the payment with fields the store does not accept and
   placed the order twice. After a payment in the browser, call `payments.getIntent()`
   with the `intent_id`; don't call `checkout.complete()`.
@@ -33,6 +34,13 @@ release: `catalog.licenses.getInfo()` needs the new route.
 - Password reset emails link to the **Headless storefront URL** set in the store
   admin (Site Settings > General). If it is empty they open the store's own reset
   page.
+- Stores on 1.9.1 no longer return some private data from the public catalog API:
+  - `cost_amount` of a product is gone, from the generated types too.
+  - `user_name` of a review is the user name the customer chose, a short form of their name
+    such as "Jane D.", or "Customer". It could be an email address before.
+  - The street, postal code and phone number of a warehouse are empty, and its `latitude` and
+    `longitude` are `null`, unless customers can pick up orders there or it is a shop.
+  - `catalog.getPickupLocations()` lists only places that accept pickup.
 - Regenerated `src/generated/schema.ts`.
 
 ## 2.4.0 (2026-08-31)
