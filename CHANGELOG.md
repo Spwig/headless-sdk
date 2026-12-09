@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.5.0 (unreleased)
+## 2.5.0 (2026-12-09)
 
 Tracks Spwig **1.9.1**. `catalog.licenses.getInfo()` needs a store on 1.9.1 or later.
 
